@@ -42,7 +42,7 @@ export function installPerformanceRecordingControls(world: World): void {
     </div>`;
   cheatControls.insertAdjacentElement("afterend", recorder);
 
-  const layerInputs = [...recorder.querySelectorAll<HTMLInputElement>("[data-render-layer]")];
+  const layerInputs = Array.from(recorder.querySelectorAll<HTMLInputElement>("[data-render-layer]"));
   const applyLayer = (input: HTMLInputElement) => {
     const layer = input.dataset.renderLayer as RenderLayer;
     setRenderLayerEnabled(layer, input.checked);
