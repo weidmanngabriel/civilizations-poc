@@ -1,3 +1,4 @@
+import { recordCacheInvalidation, trackRenderObject } from "../debug/performanceDiagnostics";
 import Phaser from "phaser";
 import { MainScene } from "./MainScene";
 import type { Building, Good, Person, Tile, World } from "../simulation/model";
@@ -109,18 +110,18 @@ export class IncrementalMainScene extends MainScene {
     const maxX = Math.ceil(Math.max(...points.map((point) => point.x)) + padding);
     const maxY = Math.ceil(Math.max(...points.map((point) => point.y)) + padding);
     this.mapCacheOffset = { x: minX, y: minY };
-    this.mapCache = this.add
+    this.mapCache = trackRenderObject("map", this.add
       .renderTexture(minX, minY, Math.max(1, maxX - minX), Math.max(1, maxY - minY))
       .setOrigin(0, 0)
-      .setDepth(-100);
+      .setDepth(-100));
     mapGraphics.setVisible(false);
 
-    this.bushGraphics = this.add.graphics();
-    this.inventoryGraphics = this.add.graphics();
-    this.staffGraphics = this.add.graphics();
-    this.inventoryLabels = this.add.container(0, 0);
-    this.personLayer = this.add.container(0, 0).setDepth(30);
-    this.familyEffectLayer = this.add.container(0, 0).setDepth(45);
+    this.bushGraphics = trackRenderObject("vegetation", this.add.graphics());
+    this.inventoryGraphics = trackRenderObject("resources", this.add.graphics());
+    this.staffGraphics = trackRenderObject("status", this.add.graphics());
+    this.inventoryLabels = trackRenderObject("resources", this.add.container(0, 0));
+    this.personLayer = trackRenderObject("people", this.add.container(0, 0).setDepth(30));
+    this.familyEffectLayer = trackRenderObject("people", this.add.container(0, 0).setDepth(45));
     markers.add([this.bushGraphics, this.inventoryGraphics, this.staffGraphics, this.inventoryLabels, this.familyEffectLayer]);
     return true;
   }
@@ -452,6 +453,9 @@ export class IncrementalMainScene extends MainScene {
       () => this.mapSignature(),
     );
     if (mapSignature !== this.lastMapSignature) {
+      const previous = this.lastMapSignature.split("#");
+      const next = mapSignature.split("#");
+      recordCacheInvalidation(this.lastMapSignature ? ["terrain", "buildings", "resources", "selectedBuilding", "selectedTile"].filter((_, index) => previous[index] !== next[index]) : ["initial"]);
       performanceProfiler.profileFeature("renderMapDraw", () => internals.drawMap());
       performanceProfiler.profileFeature("renderMapCache", () => this.refreshMapCache());
       this.lastMapSignature = mapSignature;
@@ -463,6 +467,7 @@ export class IncrementalMainScene extends MainScene {
       () => this.bushSignature(),
     );
     if (bushSignature !== this.lastBushSignature) {
+      recordCacheInvalidation(["bushOverlay"]);
       performanceProfiler.profileFeature("renderBushDraw", () => this.drawBushMarkers());
       this.lastBushSignature = bushSignature;
     }

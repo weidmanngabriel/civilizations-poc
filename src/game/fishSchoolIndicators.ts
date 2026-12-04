@@ -1,3 +1,4 @@
+import { isRenderLayerEnabled, measureDiagnostic } from "../debug/performanceDiagnostics";
 import Phaser from "phaser";
 import type { FishSchool, Hex, World } from "../simulation/model";
 import { key, neighbors } from "../simulation/hex";
@@ -83,9 +84,10 @@ export const installFishSchoolIndicators = (scene: Phaser.Scene, world: World): 
 
     const screenPoint = { x: 0, y: 0 };
 
-    const render = () => {
+    const render = () => measureDiagnostic("fishCanvas", () => {
       const { width, height } = resizeOverlay();
       context.clearRect(0, 0, width, height);
+      if (!isRenderLayerEnabled("wildlife") || !isRenderLayerEnabled("phaser")) return;
       const camera = scene.cameras.main;
       const elapsed = scene.time.now / 4200;
 
@@ -132,7 +134,7 @@ export const installFishSchoolIndicators = (scene: Phaser.Scene, world: World): 
           context.fill();
         }
       }
-    };
+    });
 
     const camera = scene.cameras.main;
     camera.on(Phaser.Cameras.Scene2D.Events.POST_RENDER, render);

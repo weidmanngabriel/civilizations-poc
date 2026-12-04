@@ -1,3 +1,4 @@
+import { measureDiagnostic } from "../debug/performanceDiagnostics";
 import type {
   BuildableBuildingKind,
   Building,
@@ -636,13 +637,13 @@ export function mountControls(w: World, renderMap: () => void): void {
     updateSelectionLiveState();
   }
 
-  const refreshLiveState = () => {
+  const refreshLiveState = () => measureDiagnostic("hudRefresh", () => {
     document.querySelector("#metrics")!.innerHTML = `<div><small>👥 BEV.</small><strong>${w.people.length}</strong></div><div><small>👤 FREI</small><strong>${freePeople(w).length}</strong></div><div><small>${GOOD_ICONS.wheat} WEIZEN</small><strong>${formatWholeAmount(totalWarehouseStock(w, "wheat"))}</strong></div><div><small>${GOOD_ICONS.bread} BROT</small><strong>${formatWholeAmount(totalWarehouseStock(w, "bread"))}</strong></div>`;
     if (!selectedTile) updateSelectionLiveState();
     renderUpgradePreview();
     updateBuildPlacementConfirm();
     renderMap();
-  };
+  });
 
   const refreshPanels = () => {
     renderSelectionPanel();

@@ -1,3 +1,4 @@
+import { trackRenderObject } from "../debug/performanceDiagnostics";
 import Phaser from "phaser";
 import type { World } from "../simulation/model";
 import { CONFIG } from "../simulation/scenario";
@@ -32,7 +33,7 @@ export function installFishingIndicators(scene: Phaser.Scene, world: World): voi
 
   sceneWithCreate.create = () => {
     originalCreate?.();
-    const graphics = scene.add.graphics().setDepth(1780);
+    const graphics = trackRenderObject("wildlife", scene.add.graphics().setDepth(1780));
 
     const render = (): void => {
       graphics.clear();

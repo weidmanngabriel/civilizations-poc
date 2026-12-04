@@ -1,3 +1,4 @@
+import { trackRenderObject } from "../debug/performanceDiagnostics";
 import Phaser from "phaser";
 import type { Good, LooseGoodStack, World } from "../simulation/model";
 import { pixel } from "./mapGeometry";
@@ -106,7 +107,7 @@ export function installLooseGoodsIndicators(scene: Phaser.Scene, world: World): 
   sceneWithCreate.create = () => {
     originalCreate?.();
 
-    const container = scene.add.container(0, 0).setDepth(21);
+    const container = trackRenderObject("resources", scene.add.container(0, 0).setDepth(21));
     const visuals = new Map<string, StackVisual>();
 
     const render = () => {

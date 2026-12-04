@@ -1,3 +1,4 @@
+import { trackRenderObject } from "../debug/performanceDiagnostics";
 import Phaser from "phaser";
 import type { NaturalResource, World } from "../simulation/model";
 import { naturalResourceFootprint } from "../simulation/naturalResources";
@@ -64,7 +65,7 @@ export function installNaturalResourceIndicators(scene: Phaser.Scene, world: Wor
   sceneWithCreate.create = () => {
     originalCreate?.();
 
-    const graphics = scene.add.graphics().setDepth(8);
+    const graphics = trackRenderObject("resources", scene.add.graphics().setDepth(8));
     let lastSignature = "";
 
     const render = () => {

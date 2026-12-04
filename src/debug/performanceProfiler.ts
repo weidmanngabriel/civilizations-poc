@@ -1,3 +1,4 @@
+import { measureDiagnostic, recordDiagnostic, recordDiagnosticFrame } from "./performanceDiagnostics";
 type TimedSample = { at: number; duration: number };
 type FrameSample = TimedSample;
 type FeatureSample = TimedSample & { count: number };
@@ -303,15 +304,18 @@ export class PerformanceProfiler {
     }
     const callbackDelay = callbackAt - timestamp;
     if (callbackDelay >= 0) this.record(this.rafCallbackDelays, callbackDelay, callbackAt);
+    recordDiagnosticFrame(timestamp);
     this.lastAnimationFrameAt = timestamp;
   }
 
   recordPhaserStep(duration: number, at = now()): void {
     this.record(this.phaserSteps, duration, at);
+    recordDiagnostic("phaserStep", duration);
   }
 
   recordPhaserRender(duration: number, at = now()): void {
     this.record(this.phaserRenders, duration, at);
+    recordDiagnostic("phaserRender", duration);
   }
 
   recordPhaserInterFrameGap(duration: number, at = now()): void {
@@ -324,6 +328,7 @@ export class PerformanceProfiler {
 
   recordTick(duration: number, at = now()): void {
     this.record(this.ticks, duration, at);
+    recordDiagnostic("tick", duration);
   }
 
   recordPath(duration: number, at = now()): void {
@@ -338,6 +343,7 @@ export class PerformanceProfiler {
 
   recordRender(duration: number, at = now()): void {
     this.record(this.renders, duration, at);
+    recordDiagnostic("renderWorld", duration);
     this.recordFeature("renderWorld", duration, 0, at);
   }
 
@@ -380,6 +386,10 @@ export class PerformanceProfiler {
   }
 
   snapshot(current = now()): PerformanceSnapshot {
+    return measureDiagnostic("profilerSnapshot", () => this.buildSnapshot(current));
+  }
+
+  private buildSnapshot(current: number): PerformanceSnapshot {
     this.trim(current, true);
     const recentFrames = recent(this.frames, current);
     const recentTicks = recent(this.ticks, current);

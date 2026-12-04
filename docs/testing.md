@@ -31,3 +31,6 @@ Family tests lock the low/medium/high birth cadence, the 90/9/1 multiple-birth t
 ## Transport status coverage
 
 The selected-person transport status must resolve building, natural-resource and loose-good pickup sources without assuming source IDs identify buildings. Regression tests also cover removed source/target entities so presentation cannot crash while the authoritative world continues.
+
+## Performance diagnostics coverage
+Recording interval tests cover independent interval totals, frame attribution, cache invalidation counts, layer changes and restoring native visibility. The startup smoke test also covers mounting the debug controls without changing simulation state.

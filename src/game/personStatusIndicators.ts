@@ -1,3 +1,4 @@
+import { trackRenderObject } from "../debug/performanceDiagnostics";
 import Phaser from "phaser";
 import type { World } from "../simulation/model";
 import {
@@ -80,7 +81,7 @@ export function installPersonStatusIndicators(scene: Phaser.Scene, world: World)
   sceneWithCreate.create = () => {
     originalCreate?.();
 
-    const layer = scene.add.container(0, 0).setDepth(2002);
+    const layer = trackRenderObject("status", scene.add.container(0, 0).setDepth(2002));
     const indicators = new Map<number, StatusIndicator>();
 
     const render = () => {

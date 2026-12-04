@@ -1,3 +1,4 @@
+import { measureDiagnostic } from "../debug/performanceDiagnostics";
 import type { World } from "../simulation/model";
 import {
   PERFORMANCE_DETAIL_FEATURES,
@@ -257,7 +258,7 @@ export function installPerformanceDebugPanel(world: World): void {
   const refresh = () => {
     if (panel.hidden) return;
     if (tablePointerActive || performance.now() < tableRefreshBlockedUntil) return;
-    renderPerformanceDebug(container, world);
+    measureDiagnostic("debugPanelRefreshIncludingSnapshot", () => renderPerformanceDebug(container, world));
   };
   refresh();
   window.setInterval(refresh, 250);
