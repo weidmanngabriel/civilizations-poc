@@ -1,3 +1,4 @@
+import { afterDiagnosticRender, beforeDiagnosticRender, configureDiagnosticRenderer } from "./debug/performanceDiagnostics";
 import Phaser from "phaser";
 import { performanceNow, performanceProfiler } from "./debug/performanceProfiler";
 import { IncrementalMainScene } from "./game/IncrementalMainScene";
@@ -234,6 +235,7 @@ export async function bootstrapGame(): Promise<void> {
   });
 
   game.events.on(Phaser.Core.Events.PRE_RENDER, () => {
+    beforeDiagnosticRender(() => scene.children.list);
     phaserRenderStartedAt = performanceNow();
   });
 
@@ -249,6 +251,7 @@ export async function bootstrapGame(): Promise<void> {
         Math.max(0, current - phaserStepStartedAt),
         current,
       );
+    afterDiagnosticRender();
     previousPhaserPostRenderAt = current;
     phaserStepStartedAt = undefined;
     phaserRenderStartedAt = undefined;
@@ -260,6 +263,19 @@ export async function bootstrapGame(): Promise<void> {
   markRuntimePhase("renderer-first-frame");
   scene.renderWorld();
   await waitForRenderer(firstRender);
+  configureDiagnosticRenderer(() => ({
+    type: game?.renderer?.type ?? null,
+    canvasWidth: game?.canvas.width ?? null,
+    canvasHeight: game?.canvas.height ?? null,
+    cssWidth: game?.canvas.clientWidth ?? null,
+    cssHeight: game?.canvas.clientHeight ?? null,
+    fishCanvasWidth: document.querySelector<HTMLCanvasElement>(".fish-school-overlay")?.width ?? null,
+    fishCanvasHeight: document.querySelector<HTMLCanvasElement>(".fish-school-overlay")?.height ?? null,
+    cameraZoom: scene.cameras.main.zoom,
+    cameraScrollX: scene.cameras.main.scrollX,
+    cameraScrollY: scene.cameras.main.scrollY,
+    debugPanelOpen: !document.querySelector<HTMLElement>("#debug-panel")?.hidden,
+  }), () => (game?.renderer as unknown as { gl?: unknown } | undefined)?.gl);
 
   markRuntimePhase("ui-mount");
   installActionModeVisibility();

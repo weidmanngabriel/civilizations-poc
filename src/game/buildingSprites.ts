@@ -1,3 +1,4 @@
+import { trackRenderObject } from "../debug/performanceDiagnostics";
 import Phaser from "phaser";
 import {
   buildingVisualAnchor,
@@ -107,6 +108,7 @@ export function installBuildingSprites(scene: MainScene, world: World): void {
         removeSprite(building.id);
         sprite = createSprite(building);
         if (!sprite) continue;
+        trackRenderObject("buildings", sprite);
         sprites.set(building.id, sprite);
       }
       const position = pixel(buildingVisualAnchor(building));

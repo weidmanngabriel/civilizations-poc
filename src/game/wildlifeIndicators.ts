@@ -1,3 +1,4 @@
+import { trackRenderObject } from "../debug/performanceDiagnostics";
 import Phaser from "phaser";
 import type { Animal, Projectile, World } from "../simulation/model";
 import { performanceNow, performanceProfiler } from "../debug/performanceProfiler";
@@ -59,7 +60,7 @@ export function installWildlifeIndicators(scene: Phaser.Scene, world: World): vo
 
   sceneWithCreate.create = () => {
     originalCreate?.();
-    const projectileGraphics = scene.add.graphics().setDepth(1760);
+    const projectileGraphics = trackRenderObject("wildlife", scene.add.graphics().setDepth(1760));
     const animalSprites = new Map<string, Phaser.GameObjects.Text>();
     const ownershipHearts = new Map<string, Phaser.GameObjects.Text>();
 
@@ -79,6 +80,7 @@ export function installWildlifeIndicators(scene: Phaser.Scene, world: World): vo
             })
             .setOrigin(0.5, 0.72)
             .setDepth(1750);
+          trackRenderObject("wildlife", sprite);
           animalSprites.set(animal.id, sprite);
         }
 
@@ -116,6 +118,7 @@ export function installWildlifeIndicators(scene: Phaser.Scene, world: World): vo
               .setOrigin(0.5, 1)
               .setDisplaySize(OWNERSHIP_HEART_WORLD_SIZE, OWNERSHIP_HEART_WORLD_SIZE)
               .setDepth(1760);
+            trackRenderObject("wildlife", heart);
             ownershipHearts.set(animal.id, heart);
           }
           heart

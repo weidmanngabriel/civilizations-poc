@@ -1,3 +1,4 @@
+import { trackRenderObject } from "../debug/performanceDiagnostics";
 import Phaser from "phaser";
 import type { World } from "../simulation/model";
 import { performanceNow, performanceProfiler } from "../debug/performanceProfiler";
@@ -34,7 +35,7 @@ export function installBushIndicators(scene: Phaser.Scene, world: World): void {
   sceneWithCreate.create = () => {
     originalCreate?.();
 
-    const container = scene.add.container(0, 0).setDepth(20);
+    const container = trackRenderObject("vegetation", scene.add.container(0, 0).setDepth(20));
     const indicators = new Map<string, BushIndicator>();
 
     const render = () => {

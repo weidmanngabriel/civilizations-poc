@@ -1,3 +1,4 @@
+import { trackRenderObject } from "../debug/performanceDiagnostics";
 import Phaser from "phaser";
 import type { BuildingId, World } from "../simulation/model";
 import { buildingAlertMap } from "../ui/buildingAlerts";
@@ -19,7 +20,7 @@ export function installBuildingAttentionIndicators(scene: Phaser.Scene, world: W
   sceneWithCreate.create = () => {
     originalCreate?.();
 
-    const layer = scene.add.container(0, 0).setDepth(2100);
+    const layer = trackRenderObject("status", scene.add.container(0, 0).setDepth(2100));
     const indicators = new Map<BuildingId, Indicator>();
 
     const focusBuilding = (buildingId: BuildingId, event?: Phaser.Types.Input.EventData): void => {

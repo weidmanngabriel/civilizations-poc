@@ -1,3 +1,4 @@
+import { captureDiagnosticInterval, startDiagnostics, stopDiagnostics, type DiagnosticInterval } from "./performanceDiagnostics";
 import type { World } from "../simulation/model";
 import {
   PERFORMANCE_DETAIL_FEATURES,
@@ -55,6 +56,7 @@ export type PerformanceRecordingWorld = {
 
 export type PerformanceRecordingSample = {
   elapsedMs: number;
+  interval: DiagnosticInterval;
   capturedAt: string;
   fps1s: number;
   fps10s: number;
@@ -93,7 +95,7 @@ type PathSummary = {
 
 export type PerformanceRecordingExport = {
   schema: "civilizations-performance-recording";
-  version: 2;
+  version: 3;
   startedAt: string;
   endedAt: string;
   durationSeconds: number;
@@ -162,8 +164,10 @@ const sampleFromSnapshot = (
   world: World,
   snapshot: PerformanceSnapshot,
   elapsedMs: number,
+  interval: DiagnosticInterval,
 ): PerformanceRecordingSample => ({
   elapsedMs,
+  interval,
   capturedAt: new Date().toISOString(),
   fps1s: snapshot.fps1s,
   fps10s: snapshot.fps10s,
@@ -223,6 +227,7 @@ const sampleFromSnapshot = (
 
 export function startPerformanceRecording(): void {
   const current = performance.now();
+  startDiagnostics(current);
   recording = {
     startedAtIso: new Date().toISOString(),
     startedAtMs: current,
@@ -243,10 +248,11 @@ export function capturePerformanceRecordingSample(
   world: World,
   snapshot: PerformanceSnapshot,
   current = performance.now(),
+  force = false,
 ): void {
-  if (!recording || current - recording.lastSampleAtMs < SAMPLE_INTERVAL_MS) return;
+  if (!recording || (!force && current - recording.lastSampleAtMs < SAMPLE_INTERVAL_MS)) return;
   recording.lastSampleAtMs = current;
-  recording.samples.push(sampleFromSnapshot(world, snapshot, current - recording.startedAtMs));
+  recording.samples.push(sampleFromSnapshot(world, snapshot, current - recording.startedAtMs, captureDiagnosticInterval(current)));
 }
 
 const summarizeFeatures = (samples: PerformanceRecordingSample[]): FeatureSummary[] => {
@@ -296,6 +302,7 @@ export function finishPerformanceRecording(): PerformanceRecordingExport | undef
   const endedAt = new Date();
   const state = recording;
   recording = undefined;
+  stopDiagnostics();
   const samples = state.samples;
   const fps = samples.map((sample) => sample.fps1s);
   const frame = samples.map((sample) => sample.frameAverageMs);
@@ -304,7 +311,7 @@ export function finishPerformanceRecording(): PerformanceRecordingExport | undef
 
   return {
     schema: "civilizations-performance-recording",
-    version: 2,
+    version: 3,
     startedAt: state.startedAtIso,
     endedAt: endedAt.toISOString(),
     durationSeconds: Math.max(0, (performance.now() - state.startedAtMs) / 1000),

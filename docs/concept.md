@@ -453,3 +453,6 @@ Kinder sind eigene Figuren, aber nicht steuerbar. Sie haben keine Bedürfnisse, 
 
 Mit Erreichen der Volljährigkeit verlässt die Person den Elternhaushalt automatisch. Sie wird zu einem normalen steuerbaren Erwachsenen mit normalen Hunger- und Schlafwerten, erhält aber ausdrücklich keine Wohnung automatisch. Eine Wohnung muss später durch den Spieler oder eine zukünftige Familienregel zugewiesen werden.
 
+
+## Performance-Diagnose
+Im Debug-Menü können Darstellungsebenen vorübergehend einzeln ausgeblendet und wieder eingeblendet werden. Die Simulation läuft unverändert weiter. Die Aufzeichnung speichert Schalterwechsel, Messintervalle und Render-Metadaten lokal im JSON-Export (Version 3). Der Karten-Cache enthält auch statische Gebäude- und Rohstoffgrafik; der HTML-Schalter betrifft nur das HUD. Die Debug-Steuerung bleibt erreichbar.

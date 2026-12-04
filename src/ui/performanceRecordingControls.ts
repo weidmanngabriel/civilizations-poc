@@ -1,3 +1,4 @@
+import { RENDER_LAYERS, isRenderLayerEnabled, setRenderLayerEnabled, type RenderLayer } from "../debug/performanceDiagnostics";
 import type { World } from "../simulation/model";
 import { performanceProfiler } from "../debug/performanceProfiler";
 import {
@@ -30,8 +31,33 @@ export function installPerformanceRecordingControls(world: World): void {
       <strong>Performance-Aufnahme</strong>
       <span data-perf-recording-status>Bereit · 1 Snapshot/s</span>
     </div>
-    <button type="button" data-perf-recording-toggle>Tracking starten</button>`;
+    <button type="button" data-perf-recording-toggle>Tracking starten</button>
+    <div class="perf-diagnostics">
+      <strong>Darstellungsvergleich</strong>
+      <small>Nur Sichtbarkeit; Simulation und Objektaktualisierungen laufen weiter.</small>
+      <div class="perf-diagnostics-layers">
+        ${Object.entries(RENDER_LAYERS).map(([key, label]) => `<label><input type="checkbox" data-render-layer="${key}" checked> ${label}</label>`).join("")}
+      </div>
+      <button type="button" data-render-reset>Alle Ebenen anzeigen</button>
+    </div>`;
   cheatControls.insertAdjacentElement("afterend", recorder);
+
+  const layerInputs = Array.from(recorder.querySelectorAll<HTMLInputElement>("[data-render-layer]"));
+  const applyLayer = (input: HTMLInputElement) => {
+    const layer = input.dataset.renderLayer as RenderLayer;
+    setRenderLayerEnabled(layer, input.checked);
+    if (layer === "hud") {
+      const hud = document.querySelector<HTMLElement>(".top-overlay");
+      if (hud) hud.style.visibility = input.checked ? "" : "hidden";
+    }
+  };
+  for (const input of layerInputs) {
+    input.checked = isRenderLayerEnabled(input.dataset.renderLayer as RenderLayer);
+    input.addEventListener("change", () => applyLayer(input));
+  }
+  recorder.querySelector("[data-render-reset]")?.addEventListener("click", () => {
+    for (const input of layerInputs) { input.checked = true; applyLayer(input); }
+  });
 
   const button = recorder.querySelector<HTMLButtonElement>("[data-perf-recording-toggle]")!;
   const status = recorder.querySelector<HTMLElement>("[data-perf-recording-status]")!;
@@ -57,7 +83,7 @@ export function installPerformanceRecordingControls(world: World): void {
       return;
     }
 
-    capturePerformanceRecordingSample(world, performanceProfiler.snapshot());
+    capturePerformanceRecordingSample(world, performanceProfiler.snapshot(), performance.now(), true);
     const data = finishPerformanceRecording();
     if (data) downloadPerformanceRecording(data);
     refreshState();
