@@ -192,6 +192,32 @@ try {
       throw new Error(
         `Spiel hat den Ready-Zustand nicht innerhalb von 20 Sekunden erreicht.\nBrowser:\n${browserLog}\nExceptions:\n${JSON.stringify(exceptions, null, 2)}`,
       );
+
+    const diagnostics = await call("Runtime.evaluate", {
+      expression: `(async () => {
+        const inputs = Array.from(document.querySelectorAll("[data-render-layer]"));
+        const reset = document.querySelector("[data-render-reset]");
+        const hud = document.querySelector(".top-overlay");
+        if (inputs.length !== 9 || !reset || !hud) return false;
+        for (const input of inputs) {
+          input.checked = false;
+          input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+        if (hud.style.visibility !== "hidden") return false;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        reset.click();
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return inputs.every(input => input.checked)
+          && hud.style.visibility === ""
+          && document.documentElement.dataset.gameReady === "true"
+          && document.documentElement.dataset.gameCrashed !== "true";
+      })()`,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (diagnostics.result?.value !== true)
+      throw new Error("Performance-Diagnose: Ebenenschalter oder Reset im Browser fehlgeschlagen.");
+    process.stdout.write("Performance-Diagnose: Ebenenschalter und Reset erfolgreich.\n");
   } finally {
     socket.close();
   }

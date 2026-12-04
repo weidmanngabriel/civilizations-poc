@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { startDiagnostics, stopDiagnostics, recordDiagnostic, recordDiagnosticFrame, recordCacheInvalidation, captureDiagnosticInterval, setRenderLayerEnabled, trackRenderObject, beforeDiagnosticRender, afterDiagnosticRender } from "../src/debug/performanceDiagnostics";
+import { configureDiagnosticRenderer, startDiagnostics, stopDiagnostics, recordDiagnostic, recordDiagnosticFrame, recordCacheInvalidation, captureDiagnosticInterval, setRenderLayerEnabled, trackRenderObject, beforeDiagnosticRender, afterDiagnosticRender } from "../src/debug/performanceDiagnostics";
 
 test("recording intervals do not reuse rolling statistics", () => {
   startDiagnostics(100);
@@ -55,4 +55,34 @@ test("diagnostic render masking restores only originally visible objects", () =>
     setRenderLayerEnabled("people", true);
     setRenderLayerEnabled("phaser", true);
   }
+});
+
+test("WebGL counters are interval-local and original methods are restored", () => {
+  let draws = 0;
+  const drawArrays = () => { draws++; };
+  const useProgram = (_program: unknown) => {};
+  const gl = { drawArrays, useProgram };
+  configureDiagnosticRenderer(() => ({ type: "test" }), () => gl);
+  const a = {}, b = {};
+  startDiagnostics(100);
+  try {
+    gl.drawArrays();
+    gl.useProgram(a);
+    gl.useProgram(a);
+    gl.useProgram(b);
+    const first = captureDiagnosticInterval(200);
+    assert.equal(first.drawCalls, 1);
+    assert.equal(first.shaderProgramChanges, 2);
+    gl.drawArrays();
+    gl.useProgram(b);
+    const second = captureDiagnosticInterval(300);
+    assert.equal(second.drawCalls, 1);
+    assert.equal(second.shaderProgramChanges, 0);
+    assert.equal(draws, 2);
+  } finally {
+    stopDiagnostics();
+    configureDiagnosticRenderer(() => ({}), () => undefined);
+  }
+  assert.equal(gl.drawArrays, drawArrays);
+  assert.equal(gl.useProgram, useProgram);
 });

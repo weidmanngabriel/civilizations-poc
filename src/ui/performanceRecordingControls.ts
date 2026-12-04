@@ -32,10 +32,10 @@ export function installPerformanceRecordingControls(world: World): void {
       <span data-perf-recording-status>Bereit · 1 Snapshot/s</span>
     </div>
     <button type="button" data-perf-recording-toggle>Tracking starten</button>
-    <div style="width:100%">
+    <div class="perf-diagnostics">
       <strong>Darstellungsvergleich</strong>
       <small>Nur Sichtbarkeit; Simulation und Objektaktualisierungen laufen weiter.</small>
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px">
+      <div class="perf-diagnostics-layers">
         ${Object.entries(RENDER_LAYERS).map(([key, label]) => `<label><input type="checkbox" data-render-layer="${key}" checked> ${label}</label>`).join("")}
       </div>
       <button type="button" data-render-reset>Alle Ebenen anzeigen</button>
