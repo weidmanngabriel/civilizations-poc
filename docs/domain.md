@@ -4,7 +4,7 @@ This file is the primary location for verified domain terms, domain rules, invar
 
 ## Sleep recovery invariants
 
-- Adult sleep remains in the range 0–100. Indoor house sleep restores up to 100; nature and ground sleep restore only up to 80. While actually sleeping outdoors, a preexisting value above 80 decays at the normal resting rate (one point per 16 simulated seconds) until 80, without immediate truncation. The fractional decay accumulator survives outdoor sleep completion while above 80.
+- Adult sleep remains in the range 0–100. A complete sleep consists of two 15-second phases (30 seconds total). Indoor house sleep restores up to 100; nature and ground sleep restore only up to 80. While actually sleeping outdoors, a preexisting value above 80 decays at the normal resting rate (one point per 16 simulated seconds) until 80, without immediate truncation. The fractional decay accumulator survives outdoor sleep completion while above 80.
 
 ## Social need invariants
 
