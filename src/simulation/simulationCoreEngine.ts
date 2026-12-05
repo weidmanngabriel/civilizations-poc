@@ -291,9 +291,11 @@ export const ALL_GOODS: Good[] = [
   "stoneBlock",
   "roofTile",
   "marble",
+  "mead",
 ];
 
 const recipeRequirements = (b: Building): GoodAmounts => {
+  if (b.kind === "tavern") return { bread: 1, fish: 1, meat: 1, mead: 1 };
   if (!b.recipe) return {};
   if (b.recipe.inputs) return b.recipe.inputs;
   if (b.recipe.input) return { [b.recipe.input]: b.recipe.amount };
@@ -301,7 +303,7 @@ const recipeRequirements = (b: Building): GoodAmounts => {
 };
 
 const inputStock = (b: Building, good: Good): number => {
-  if (b.recipe?.inputs) return b.inputInventory?.[good] ?? 0;
+  if (b.kind === "tavern" || b.recipe?.inputs) return b.inputInventory?.[good] ?? 0;
   return b.recipe?.input === good ? b.input : 0;
 };
 
@@ -326,7 +328,7 @@ const consumeRecipeInputs = (b: Building): void => {
 };
 
 const addProductionInput = (b: Building, good: Good): void => {
-  if (b.recipe?.inputs) {
+  if (b.kind === "tavern" || b.recipe?.inputs) {
     b.inputInventory ??= {};
     b.inputInventory[good] = (b.inputInventory[good] ?? 0) + CONFIG.carryCapacity;
   } else {
@@ -1076,6 +1078,16 @@ export const buildingKindDefinition = (kind: BuildableBuildingKind): Omit<Buildi
       output: 0,
       recipe: { input: "leather", amount: 1, output: "shoes", duration: CONFIG.duration },
     };
+  if (kind === "tavern")
+    return {
+      kind,
+      name: "Wirtshaus",
+      workers: 0,
+      carriers: 1,
+      input: 0,
+      output: 0,
+      inputInventory: { bread: 0, fish: 0, meat: 0, mead: 0 },
+    };
   if (kind === "school")
     return {
       kind,
@@ -1209,7 +1221,7 @@ export function removeBuilding(w: World, id: BuildingId): boolean {
       p.movement = 0;
       p.active = false;
     }
-    if (p.sleepState?.kind === "house" && same(p.sleepState.target, removed.position)) {
+    if ((p.sleepState?.kind === "house" || p.sleepState?.kind === "tavern") && same(p.sleepState.target, removed.position)) {
       interruptSleep(w, p);
       p.path = [];
       p.movement = 0;
@@ -1774,6 +1786,7 @@ export const GOODS: Record<Good, string> = {
   stoneBlock: "Steinquader",
   roofTile: "Dachziegel",
   marble: "Marmor",
+  mead: "Met",
 };
 
 export function status(w: World, b: Building): string {
@@ -1798,6 +1811,7 @@ export function status(w: World, b: Building): string {
       return `${siteBuilders.length} Bauarbeiter auf dem Weg`;
     return `${siteBuilders.length} Bauarbeiter · baubereit`;
   }
+  if (b.kind === "tavern") return "Gemeinschaftshaus · Essen, Schlafen, Gesellschaft";
   if (b.kind === "well") return "Unerschöpfliche Wasserquelle";
   if (b.kind === "livestockBreeder") {
     const cows = ownedLivestockCount(w, "cow");
