@@ -29,7 +29,7 @@ test("wiki covers all current managed building types plus palisade", () => {
     [
       "hq", "farm", "sawmill", "carpenter", "mill", "bakery", "well",
       "pottery", "pottery2", "stonemason", "stonemason2", "tailor",
-      "livestockBreeder", "school", "warehouse", "house", "palisade",
+      "livestockBreeder", "school", "warehouse", "tavern", "house", "palisade",
     ].sort(),
   );
 });
