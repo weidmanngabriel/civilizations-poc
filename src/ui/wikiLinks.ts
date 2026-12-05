@@ -19,6 +19,7 @@ export const BUILDING_WIKI_LABELS: Record<WikiBuildingKind, string> = {
   stonemason2: "Steinmetzhütte 2",
   tailor: "Näherei",
   livestockBreeder: "Viehzüchterei",
+  tavern: "Wirtshaus",
   school: "Schule",
   warehouse: "Lager",
   house: "Wohnhaus",
