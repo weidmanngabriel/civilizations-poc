@@ -463,13 +463,15 @@ export function mountControls(w: World, renderMap: () => void): void {
       for (const good of Object.keys(GOODS) as Good[])
         setField(`warehouse-${good}`, `${formatWholeAmount(warehouseStock(b, good))}/${CONFIG.warehouseCapacityPerGood}`);
     } else {
-    const recipeInputs = b.recipe?.inputs
+    const recipeInputs = b.kind === "tavern"
+        ? (["bread", "fish", "meat", "mead"] as Good[])
+        : b.recipe?.inputs
         ? (Object.keys(b.recipe.inputs) as Good[])
         : b.recipe?.input
           ? [b.recipe.input]
           : [];
       for (const good of recipeInputs) {
-        const amount = b.recipe?.inputs ? (b.inputInventory?.[good] ?? 0) : b.input;
+        const amount = b.kind === "tavern" || b.recipe?.inputs ? (b.inputInventory?.[good] ?? 0) : b.input;
         setField(`input-${good}`, `${formatWholeAmount(amount)}/${CONFIG.inputCapacity}`);
       }
       setField("output", `${formatOutputAmount(b.output)}/${CONFIG.outputCapacity}`);
@@ -604,12 +606,14 @@ export function mountControls(w: World, renderMap: () => void): void {
       return;
     }
 
-    const recipeInputs = b.recipe?.inputs
+    const recipeInputs = b.kind === "tavern"
+      ? (["bread", "fish", "meat", "mead"] as Good[]).map(good => [good, 1] as [Good, number])
+      : b.recipe?.inputs
       ? (Object.entries(b.recipe.inputs) as [Good, number][])
       : b.recipe?.input
         ? [[b.recipe.input, b.recipe.amount] as [Good, number]]
         : [];
-    const recipe = b.kind === "school"
+    const recipe = b.kind === "tavern" ? "6 Besucherplätze · 2 Schlafplätze · Gesellschaft, Essen und Schlaf" : b.kind === "school"
         ? "Berufsausbildung · 1 Lehrer + 1 Schüler · 60 s Unterricht"
         : b.kind === "warehouse"
         ? "Lagert bis zu 20 Einheiten je Warentyp"
