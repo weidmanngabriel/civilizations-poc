@@ -1,4 +1,4 @@
-export type Good = "wood" | "plank" | "woodenTool" | "wheat" | "flour" | "water" | "bread" | "fish" | "meat" | "leather" | "wool" | "shoes" | "clay" | "rubble" | "brick" | "stoneBlock" | "roofTile" | "marble";
+export type Good = "wood" | "plank" | "woodenTool" | "wheat" | "flour" | "water" | "bread" | "fish" | "meat" | "leather" | "wool" | "shoes" | "clay" | "rubble" | "brick" | "stoneBlock" | "roofTile" | "marble" | "mead";
 export type EquipmentGood = "woodenTool" | "shoes";
 export type EquipmentSlot = "tool" | "shoes";
 export interface EquippedItem {
@@ -31,6 +31,7 @@ export type ManagedBuildingKind =
   | "livestockBreeder"
   | "school"
   | "warehouse"
+  | "tavern"
   | "house";
 export type InfrastructureKind = "palisade";
 export type BuildingKind = ManagedBuildingKind | InfrastructureKind | "field";
@@ -273,7 +274,7 @@ export interface HungerState {
   eatingUntilTick?: number;
   resumeActive: boolean;
 }
-export type SleepLocationKind = "house" | "nature" | "ground";
+export type SleepLocationKind = "house" | "tavern" | "nature" | "ground";
 export interface SleepState {
   /** Position where this autonomous need search started. */
   needOrigin?: Hex;
@@ -421,6 +422,9 @@ export interface Person {
     startedAtTick?: number;
     /** A real work opportunity existed when the conversation began. */
     resumeWork?: boolean;
+    /** Optional shared service venue and reserved abstract refreshment. */
+    venueId?: BuildingId;
+    refreshmentUntilTick?: number;
   };
   active: boolean;
   progress: number;
