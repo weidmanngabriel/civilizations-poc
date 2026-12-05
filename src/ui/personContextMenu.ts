@@ -24,7 +24,7 @@ import { personName } from "../simulation/personIdentity";
 import { assignEquipment, EQUIPMENT_DEFINITIONS, equipmentForSlot, equipmentPendingForSlot, equipmentStock } from "../simulation/equipment";
 import { completedSchools, educationTeacherCandidates, startEducation } from "../simulation/education";
 import { canSearchForPartner, startPartnerSearch } from "../simulation/family";
-import { commandSocialize, commandStopSocializing, socialValue } from "../simulation/social";
+import { commandSocialize, commandStopSocializing, socialValue, SOCIAL_RULES } from "../simulation/social";
 
 const PERSON_SELECTED_EVENT = "poc-person-selected";
 const PERSON_CLEARED_EVENT = "poc-person-selection-cleared";
@@ -137,7 +137,7 @@ export function mountPersonContextMenu(world: World): void {
     if (action.id === "workarea") return supportsWorkArea(person);
     if (action.id === "eat") return (person.hunger ?? 100) < 100;
     if (action.id === "sleep") return (person.sleep ?? 100) < 100;
-    if (action.id === "social") return Boolean(person.socialMode || person.socialTask) || socialValue(person) < 100;
+    if (action.id === "social") return Boolean(person.socialMode || person.socialTask) || socialValue(person) < SOCIAL_RULES.conversationCap;
     if (action.id === "waypost") return currentProfession(world, person) === "scout";
     return true;
   };
