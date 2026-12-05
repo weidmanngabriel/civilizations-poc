@@ -7,6 +7,7 @@ import { findPath } from "./hex";
 import { hexDistance, GRID_REFINEMENT } from "./spatial";
 import { isIdleForSocial } from "./idleBehavior";
 import { requestImmediateWorkDecision } from "./workScheduling";
+import { canVisit, serviceVenue, refreshmentAvailable, SERVICE_RULES } from "./serviceVenues";
 
 /**
  * Social interactions are authoritative, paired, and interruptible.
@@ -30,11 +31,14 @@ export const SOCIAL_RULES = {
 
 export const socialValue = (person: Person): number => person.social ?? SOCIAL_RULES.max;
 
+const eatingAtVenue = (person: Person): boolean =>
+  Boolean(person.socialTask?.venueId && person.socialTask.startedAtTick !== undefined &&
+    person.hungerState?.foodSource === person.socialTask.venueId && !person.path.length);
+
 const hasEmergency = (person: Person): boolean =>
   Boolean(
-    person.hungerState ||
+    (!eatingAtVenue(person) && (person.hungerState || (person.hunger ?? 100) <= 20)) ||
     person.sleepState ||
-    (person.hunger ?? 100) <= 20 ||
     (person.sleep ?? 100) <= 20,
   );
 
@@ -129,7 +133,24 @@ const plannedMeeting = (
   world: World,
   first: Person,
   second: Person,
-): { firstTarget: Hex; secondTarget: Hex; firstPath: Hex[]; secondPath: Hex[] } | undefined => {
+): { firstTarget: Hex; secondTarget: Hex; firstPath: Hex[]; secondPath: Hex[]; venueId?: string } | undefined => {
+  const venues = world.buildings
+    .filter(b => canVisit(world, b, [first, second]))
+    .filter(b => hexDistance(first.position, b.position) <= SOCIAL_RULES.searchRadius &&
+      hexDistance(second.position, b.position) <= SOCIAL_RULES.searchRadius)
+    .sort((a, b) => distance(first.position, a.position) + distance(second.position, a.position) -
+      distance(first.position, b.position) - distance(second.position, b.position) || a.id.localeCompare(b.id));
+  for (const venue of venues) {
+    const firstPath = routeBetween(world, first, venue.position);
+    const secondPath = routeBetween(world, second, venue.position);
+    if (firstPath && secondPath) return {
+      firstTarget: { ...venue.position },
+      secondTarget: { ...venue.position },
+      firstPath,
+      secondPath,
+      venueId: venue.id,
+    };
+  }
   const direct = routeBetween(world, first, second.position);
   if (!direct) return;
   const tiles = tileIndex(world.tiles);
@@ -188,6 +209,7 @@ const beginConversation = (
       target: { ...(index === 0 ? paths.firstTarget : paths.secondTarget) },
       progressTicks: 0,
       resumeWork,
+      venueId: paths.venueId,
     };
     person.idleTarget = undefined;
     person.path = index === 0 ? paths.firstPath : paths.secondPath;
@@ -267,8 +289,10 @@ const progressConversations = (world: World): void => {
       continue;
     }
     if (first.path.length || second.path.length) continue;
-    if (!same(first.position, task.target) || !same(second.position, otherTask.target) ||
-        distance(first.position, second.position) !== 1) {
+    const venue = serviceVenue(world, task.venueId);
+    if ((task.venueId !== undefined && (!venue || task.venueId !== otherTask.venueId)) ||
+        !same(first.position, task.target) || !same(second.position, otherTask.target) ||
+        (!venue && distance(first.position, second.position) !== 1)) {
       cancelSocial(world, first, false);
       continue;
     }
@@ -278,24 +302,45 @@ const progressConversations = (world: World): void => {
     }
     task.progressTicks++;
     otherTask.progressTicks = task.progressTicks;
-    const earned = SOCIAL_RULES.conversationRecovery / SOCIAL_RULES.conversationTicks;
+    const idlePair = first.socialMode === "idle" && second.socialMode === "idle";
+    const earned = SOCIAL_RULES.conversationRecovery / SOCIAL_RULES.conversationTicks *
+      (venue ? SERVICE_RULES.recoveryMultiplier : 1);
     for (const person of [first, second]) {
-      // A basic conversation cannot restore high-quality recovery, but
-      // it must not truncate an already higher social value either.
+      const currentTask = person.socialTask!;
+      // A reserved test resource is charged only on completion. An interruption
+      // releases the reservation without applying recovery or removing stock.
+      if (venue && currentTask.refreshmentUntilTick !== undefined) {
+        if (world.round >= currentTask.refreshmentUntilTick) {
+          currentTask.refreshmentUntilTick = undefined;
+          if ((venue.inputInventory?.mead ?? 0) > 0) {
+            venue.inputInventory!.mead!--;
+            person.social = Math.min(SOCIAL_RULES.max, socialValue(person) + SERVICE_RULES.refreshmentRecovery);
+            person.socialAccumulator = 0;
+          }
+        }
+        continue;
+      }
+      if (venue && socialValue(person) <= SOCIAL_RULES.conversationCap &&
+          (idlePair || task.progressTicks <= SOCIAL_RULES.conversationTicks - SERVICE_RULES.refreshmentTicks + 1) &&
+          refreshmentAvailable(world, venue, person)) {
+        currentTask.refreshmentUntilTick = world.round + SERVICE_RULES.refreshmentTicks;
+        continue;
+      }
       if (socialValue(person) < SOCIAL_RULES.conversationCap)
         person.social = Math.min(SOCIAL_RULES.conversationCap, socialValue(person) + earned);
     }
+    const refreshmentInProgress = task.refreshmentUntilTick !== undefined || otherTask.refreshmentUntilTick !== undefined;
     if (task.progressTicks >= SOCIAL_RULES.conversationTicks) {
       // Free residents can carry on talking without an artificial break,
       // even after both have reached the basic conversation ceiling.
-      if (first.socialMode === "idle" && second.socialMode === "idle") {
+      if (idlePair) {
         first.socialCompleted = true;
         second.socialCompleted = true;
         task.progressTicks = 0;
         otherTask.progressTicks = 0;
-      } else finishConversation(world, first, second, true);
+      } else if (!refreshmentInProgress) finishConversation(world, first, second, true);
     } else if (
-      task.progressTicks >= SOCIAL_RULES.minimumConversationTicks &&
+      !refreshmentInProgress && task.progressTicks >= SOCIAL_RULES.minimumConversationTicks &&
       ((task.resumeWork && socialValue(first) >= SOCIAL_RULES.conversationCap) ||
        (otherTask.resumeWork && socialValue(second) >= SOCIAL_RULES.conversationCap))
     ) {
