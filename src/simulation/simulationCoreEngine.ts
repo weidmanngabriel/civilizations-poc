@@ -411,6 +411,10 @@ function cancel(w: World, p: Person): void {
 }
 
 function rerouteCurrentTask(w: World, p: Person): void {
+  if (p.socialTask && !p.hungerState && !p.sleepState) {
+    routeWithinWorkArea(w, p, p.socialTask.target, "reroute");
+    return;
+  }
   if (performanceProfiler.withPathReason("reroute", () => rerouteFarmTask(w, p))) return;
   if (p.trip) {
     if (!p.trip.picked && p.trip.sourceKind === "looseGood") {
