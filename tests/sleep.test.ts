@@ -257,7 +257,7 @@ test("stone extractor keeps an active sleep route instead of returning to its re
   waitForSleepProgress(world);
 });
 
-test("house sleep restores 50 sleep points per five-second phase up to 100", () => {
+test("house sleep restores 50 sleep points per fifteen-second phase up to 100", () => {
   const world = createWorld(1);
   const person = world.people[0]!;
   const house = addHouse(world);
@@ -279,7 +279,7 @@ test("house sleep restores 50 sleep points per five-second phase up to 100", () 
   assert.equal(person.sleep, 100);
 });
 
-test("a tree or bush restores 15 sleep points per five-second phase", () => {
+test("a tree or bush restores 15 sleep points per fifteen-second phase", () => {
   const world = createWorld(1);
   const person = world.people[0]!;
   const natureTile = world.tiles.find((tile) => tile.terrain === "grass" && tile.q !== person.position.q)!;
@@ -302,7 +302,7 @@ test("a tree or bush restores 15 sleep points per five-second phase", () => {
   assert.equal(person.sleep, 50);
 });
 
-test("ground sleep restores 5 sleep points per five-second phase", () => {
+test("ground sleep restores 5 sleep points per fifteen-second phase", () => {
   const world = createWorld(1);
   const person = world.people[0]!;
   removeNatureSleepTargets(world);
@@ -457,10 +457,16 @@ test("outdoor sleep above 80 retains normal resting decay across sleep phases", 
   person.sleepAccumulator = 0;
   assert.equal(commandSleep(world, person.id), true);
   sleepForFullDuration(world);
-  assert.equal(person.sleep, 90, "ten seconds of sleep must not discard indoor recovery");
+  assert.equal(person.sleep, 89, "30 seconds of outdoor sleep allow one normal decay point");
   assert.ok((person.sleepAccumulator ?? 0) > 0.6);
   assert.equal(commandSleep(world, person.id), true);
   sleepForFullDuration(world);
-  assert.equal(person.sleep, 89, "one point decays over sixteen resting seconds");
+  assert.equal(person.sleep, 87, "fractional decay is preserved across 60 resting seconds");
   assert.equal(person.sleepState, undefined);
+});
+
+
+test("sleep has two 15-second phases", () => {
+  assert.equal(SLEEP_RULES.phaseTicks, 15 * 60);
+  assert.equal(SLEEP_RULES.durationTicks, 30 * 60);
 });
