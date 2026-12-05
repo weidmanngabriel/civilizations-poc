@@ -235,6 +235,15 @@ const resumeTask = (world: World, person: Person, hungerState: HungerState): voi
     person.path = [];
     return;
   }
+  const venue = world.buildings.find(b => b.id === hungerState.foodSource && isServiceVenue(b));
+  if (venue && same(person.position, venue.position)) {
+    if ((person.sleep ?? 100) <= 40) { person.path = []; return; }
+    if ((person.social ?? 100) <= 40) {
+      person.socialMode ??= "need";
+      person.path = [];
+      return;
+    }
+  }
   const target = currentTaskTarget(world, person);
   if (!target) { person.path = []; return; }
   if (same(person.position, target)) {
