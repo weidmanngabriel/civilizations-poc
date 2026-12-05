@@ -104,6 +104,7 @@ test("placeholder asset slots stay inactive until replaced by a real editor expo
     "warehouse",
     "house",
     "school",
+    "tavern",
   ] as const) {
     assert.equal(buildingDefinition(kind), undefined);
   }
