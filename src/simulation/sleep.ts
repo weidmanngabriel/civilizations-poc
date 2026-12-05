@@ -14,6 +14,8 @@ import {
 import { performanceNow, performanceProfiler } from "../debug/performanceProfiler";
 
 const SLEEP_MAX = 100;
+const OUTDOOR_SLEEP_CAP = 80;
+const REST_SECONDS_PER_SLEEP_POINT = 16;
 const WANTS_TO_SLEEP_THRESHOLD = 40;
 const SLEEP_WARNING_THRESHOLD = 30;
 const CRITICAL_SLEEP_THRESHOLD = 20;
@@ -34,15 +36,16 @@ const secondsPerSleepPoint = (person: Person): number => {
   if (person.trip?.picked) return 4;
   if (person.educationTask?.active || person.progress > 0 || (person.farmTask && person.path.length === 0)) return 4;
   if (person.path.length > 0) return 8;
-  return 16;
+  return REST_SECONDS_PER_SLEEP_POINT;
 };
 
-const decaySleep = (person: Person): void => {
+const decaySleep = (person: Person, floor = 0, seconds = secondsPerSleepPoint(person)): void => {
   sleepValue(person);
-  person.sleepAccumulator! += 1 / (secondsPerSleepPoint(person) * CONFIG.simulationHz);
-  while (person.sleepAccumulator! + ACCUMULATOR_EPSILON >= 1 && person.sleep! > 0) {
+  if (person.sleep! <= floor) return;
+  person.sleepAccumulator! += 1 / (seconds * CONFIG.simulationHz);
+  while (person.sleepAccumulator! + ACCUMULATOR_EPSILON >= 1 && person.sleep! > floor) {
     person.sleepAccumulator = Math.max(0, person.sleepAccumulator! - 1);
-    person.sleep!--;
+    person.sleep = Math.max(floor, person.sleep! - 1);
   }
 };
 
@@ -281,7 +284,8 @@ const resumeTask = (world: World, person: Person, state: SleepState): void => {
 };
 
 const completeSleeping = (world: World, person: Person, state: SleepState): void => {
-  person.sleepAccumulator = 0;
+  // Preserve partial natural decay when outdoor sleep could not replenish the value.
+  if (state.kind === "house" || sleepValue(person) <= OUTDOOR_SLEEP_CAP) person.sleepAccumulator = 0;
   person.sleepState = undefined;
   person.sleepGraceTicks = 2;
   resumeTask(world, person, state);
@@ -470,7 +474,10 @@ const continueLocalNeedAnchorReturn = (
 };
 
 const applySleepPhase = (person: Person, state: SleepState): void => {
-  person.sleep = Math.min(SLEEP_MAX, (person.sleep ?? SLEEP_MAX) + state.recoveryPerPhase);
+  const cap = state.kind === "house" ? SLEEP_MAX : OUTDOOR_SLEEP_CAP;
+  const value = sleepValue(person);
+  if (value > cap) return;
+  person.sleep = Math.min(cap, value + state.recoveryPerPhase);
   person.sleepAccumulator = 0;
 };
 
@@ -507,6 +514,9 @@ const ensureSleepRouteOrProgress = (world: World, person: Person, context: Sleep
   }
   person.active = false;
   person.movement = 0;
+  // During outdoor sleep, previously earned indoor recovery decays at
+  // the normal resting rate, never by a sudden cap or retained work intensity.
+  if (state.kind !== "house") decaySleep(person, OUTDOOR_SLEEP_CAP, REST_SECONDS_PER_SLEEP_POINT);
   state.progress++;
   if (state.completedPhases === 0 && state.progress >= SLEEP_PHASE_TICKS) {
     applySleepPhase(person, state);
@@ -556,6 +566,7 @@ export const sleepStatus = (person: Person): "normal" | "tired" | "critical" => 
 };
 
 export const SLEEP_RULES = {
+  outdoorCap: OUTDOOR_SLEEP_CAP,
   radiusWorldTiles: SLEEP_RADIUS_WORLD_TILES,
   radiusSteps: SLEEP_RADIUS_STEPS,
   phaseTicks: SLEEP_PHASE_TICKS,
