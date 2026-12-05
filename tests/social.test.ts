@@ -174,20 +174,20 @@ test("zero social value can suspend unfinished production and preserve its progr
 test("a nearly full resident remains in the first half of a conversation", () => {
   const world = createWorld(2);
   const [first, second] = world.people;
-  first!.social = 99;
-  second!.social = 99;
+  first!.social = 79;
+  second!.social = 79;
   advanceSocial(world);
   assert.ok(first!.socialTask);
   advance(world, SOCIAL_RULES.minimumConversationTicks - 1);
-  assert.equal(first!.social, 100);
-  assert.ok(first!.socialTask, "reaching 100 must not end the talk before its minimum duration");
+  assert.equal(first!.social, 80);
+  assert.ok(first!.socialTask, "reaching 80 must not end the talk before its minimum duration");
 });
 
 test("a resident recovering from work need can leave after the half-conversation", () => {
   const world = createWorld(2);
   const [worker, idle] = world.people;
-  worker!.social = 99;
-  idle!.social = 99;
+  worker!.social = 79;
+  idle!.social = 79;
   assert.equal(commandSocialize(world, worker!.id), true);
   advanceSocial(world);
   assert.ok(worker!.socialTask);
@@ -204,12 +204,12 @@ test("a resident recovering from work need can leave after the half-conversation
 test("two idle residents continue chatting without a pause, even when both social meters are full", () => {
   const world = createWorld(2);
   const [first, second] = world.people;
-  first!.social = 99;
-  second!.social = 99;
+  first!.social = 79;
+  second!.social = 79;
   advanceSocial(world);
   advance(world, SOCIAL_RULES.conversationTicks);
-  assert.equal(first!.social, 100);
-  assert.equal(second!.social, 100);
+  assert.equal(first!.social, 80);
+  assert.equal(second!.social, 80);
   assert.equal(first!.socialCompleted, true);
   assert.equal(second!.socialCompleted, true);
   assert.equal(first!.socialTask?.progressTicks, 0);
@@ -234,4 +234,33 @@ test("paired residents receive distinct adjacent and reachable meeting positions
   assert.equal(hexDistance(targetA, targetB), 1, "residents should meet on neighboring hexes");
   assert.ok(first!.path.length > 0 || hexDistance(first!.position, targetA) === 0);
   assert.ok(second!.path.length > 0 || hexDistance(second!.position, targetB) === 0);
+});
+
+
+test("idle conversations allow normal decay above 80, hold 80, and never recover above it", () => {
+  const world = createWorld(2);
+  const [first, second] = world.people;
+  first!.social = 82;
+  second!.social = 78;
+  advanceSocial(world);
+  advance(world, 20 * 60);
+  assert.equal(first!.social, 81, "above the conversation ceiling normal idle decay continues");
+  assert.equal(second!.social, 80);
+  advance(world, 40 * 60);
+  assert.equal(first!.social, 80);
+  assert.equal(second!.social, 80);
+  assert.ok(first!.socialTask && second!.socialTask);
+});
+
+test("manual conversation recovery stops at 80", () => {
+  const world = createWorld(2);
+  const [first, second] = world.people;
+  first!.social = 79;
+  second!.social = 79;
+  assert.equal(commandSocialize(world, first!.id), true);
+  advanceSocial(world);
+  advance(world, SOCIAL_RULES.conversationTicks);
+  assert.equal(first!.social, 80);
+  assert.equal(first!.socialMode, undefined);
+  assert.equal(commandSocialize(world, first!.id), false);
 });
