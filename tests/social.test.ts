@@ -261,6 +261,6 @@ test("manual conversation recovery stops at 80", () => {
   advanceSocial(world);
   advance(world, SOCIAL_RULES.conversationTicks);
   assert.equal(first!.social, 80);
-  assert.equal(first!.socialMode, undefined);
+  assert.notEqual(first!.socialMode, "manual", "the recovery order ends even if idle conversation resumes");
   assert.equal(commandSocialize(world, first!.id), false);
 });
