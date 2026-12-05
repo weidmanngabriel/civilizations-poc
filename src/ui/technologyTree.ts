@@ -159,6 +159,7 @@ const BUILDING_LABELS: Record<PlaceableBuildingKind, string> = {
   stonemason2: "Steinmetzhütte II",
   tailor: "Näherei",
   livestockBreeder: "Viehzüchterei",
+  tavern: "Wirtshaus",
   school: "Schule",
 };
 
