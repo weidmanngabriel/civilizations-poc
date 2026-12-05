@@ -265,6 +265,7 @@ function createScenario({ population, suppliedStart }: ScenarioOptions): World {
         flour: 0,
         water: 0,
         bread: suppliedStart ? 10 : 0,
+        mead: suppliedStart ? 10 : 0,
         clay: 0,
         rubble: 0,
         brick: 0,
