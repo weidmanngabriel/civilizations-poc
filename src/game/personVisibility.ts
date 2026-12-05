@@ -80,9 +80,13 @@ export function personInsideBuilding(world: World, person: Person): boolean {
     if (school && same(person.position, school.position)) return true;
   }
 
-  if (person.sleepState?.kind === "house" && person.sleepState.progress > 0) {
+  if (person.socialTask?.venueId && person.socialTask.startedAtTick !== undefined) {
+    const venue = world.buildings.find(b => b.id === person.socialTask!.venueId && !b.retired && isCompletedBuilding(b));
+    if (venue && same(person.position, venue.position)) return true;
+  }
+  if ((person.sleepState?.kind === "house" || person.sleepState?.kind === "tavern") && person.sleepState.progress > 0) {
     const house = world.buildings.find((building) =>
-      building.kind === "house" && !building.retired && same(building.position, person.sleepState!.target));
+      building.kind === person.sleepState!.kind && !building.retired && isCompletedBuilding(building) && same(building.position, person.sleepState!.target));
     if (house && same(person.position, house.position)) return true;
   }
 

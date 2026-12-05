@@ -28,6 +28,7 @@ const BUILDING_NAMES: Record<BuildMenuKind, string> = {
   stonemason2: "Steinmetzhütte 2",
   tailor: "Näherei",
   livestockBreeder: "Viehzüchterei",
+  tavern: "Wirtshaus",
   school: "Schule",
   palisade: "Palisade",
 };

@@ -20,6 +20,7 @@ const BUILDING_VISUAL_VARIANTS_UNSORTED: BuildingVisualVariant[] = [
   { kind: "tailor", level: 1, label: "Näherei" },
   { kind: "carpenter", level: 1, label: "Schreinerei" },
   { kind: "school", level: 1, label: "Schule" },
+  { kind: "tavern", level: 1, label: "Wirtshaus" },
   { kind: "sawmill", level: 1, label: "Sägewerk" },
   { kind: "stonemason", level: 1, label: "Steinmetzhütte 1" },
   { kind: "stonemason2", level: 1, label: "Steinmetzhütte 2" },

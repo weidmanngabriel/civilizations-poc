@@ -2,6 +2,7 @@ import type { Building, Hex, Person, SleepLocationKind, SleepState, World } from
 import { findPathBySteps, key, pathTravelCost, same, tileIndex } from "./hex";
 import { CONFIG } from "./scenario";
 import { homeForPerson } from "./housing";
+import { canReserveBed, isServiceVenue } from "./serviceVenues";
 import { clearNavigationBlocked, findRequiredNavigationPath } from "./wayposts";
 import { GRID_REFINEMENT, hexDistance } from "./spatial";
 import {
@@ -21,7 +22,7 @@ const SLEEP_WARNING_THRESHOLD = 30;
 const CRITICAL_SLEEP_THRESHOLD = 20;
 const SLEEP_RADIUS_WORLD_TILES = 8;
 const SLEEP_RADIUS_STEPS = SLEEP_RADIUS_WORLD_TILES * GRID_REFINEMENT;
-const SLEEP_PHASE_TICKS = 5 * 60;
+const SLEEP_PHASE_TICKS = 15 * 60;
 const SLEEP_DURATION_TICKS = SLEEP_PHASE_TICKS * 2;
 const ACCUMULATOR_EPSILON = 1e-9;
 
@@ -95,11 +96,12 @@ const natureTargets = (world: World): Hex[] => {
   return [...targets.values()];
 };
 
-const searchTargets = (world: World, person: Person, context: SleepSearchContext, kind: "house" | "nature"): Hex[] => {
+const searchTargets = (world: World, person: Person, context: SleepSearchContext, kind: "house" | "nature" | "tavern"): Hex[] => {
   if (kind === "house") {
     const home = homeForPerson(world, person);
     return home ? [home.position] : [];
   }
+  if (kind === "tavern") return world.buildings.filter(b => canReserveBed(world, b, person)).map(b => b.position);
   context.nature ??= natureTargets(world);
   return context.nature;
 };
@@ -107,7 +109,7 @@ const searchTargets = (world: World, person: Person, context: SleepSearchContext
 const bestCandidate = (
   world: World,
   person: Person,
-  kind: "house" | "nature",
+  kind: "house" | "nature" | "tavern",
   context: SleepSearchContext,
   excludedTargets: ReadonlySet<string> = new Set(),
   origin?: Hex,
@@ -190,6 +192,7 @@ const chooseLocalSleepTarget = (
   excludedTargets: ReadonlySet<string> = new Set(),
   origin: Hex = person.position,
 ): SleepCandidate | undefined =>
+  bestCandidate(world, person, "tavern", context, excludedTargets, origin, true) ??
   bestCandidate(world, person, "nature", context, excludedTargets, origin, true);
 
 const chooseGlobalSleepTarget = (
@@ -198,6 +201,7 @@ const chooseGlobalSleepTarget = (
   context: SleepSearchContext,
   excludedTargets: ReadonlySet<string> = new Set(),
 ): SleepCandidate | { kind: "ground"; target: Hex; path: Hex[]; localNeedSearch: false } =>
+  bestCandidate(world, person, "tavern", context, excludedTargets, person.position, false) ??
   bestCandidate(world, person, "nature", context, excludedTargets, person.position, false) ??
   { kind: "ground", target: { ...person.position }, path: [], localNeedSearch: false };
 
@@ -214,6 +218,7 @@ const chooseSleepTarget = (
 
 const targetStillValid = (world: World, state: SleepState): boolean => {
   if (state.kind === "ground") return true;
+  if (state.kind === "tavern") return world.buildings.some(b => isServiceVenue(b) && same(b.position, state.target));
   if (state.kind === "house") return world.buildings.some((building) => isCompletedHouse(building) && same(building.position, state.target));
   if (world.naturalResources.some((resource) => resource.kind === "forest" && !resource.depleted && same(resource.position, state.target))) return true;
   const tile = tileIndex(world.tiles).get(key(state.target));
@@ -273,6 +278,20 @@ const resumeTask = (world: World, person: Person, state: SleepState): void => {
     person.path = [];
     return;
   }
+  if (state.kind === "tavern" && !person.manualMoveTarget) {
+    // At a shared venue, let the next unmet need take over before
+    // issuing another journey back to work.
+    if ((person.hunger ?? 100) <= 40) { person.path = []; return; }
+    if ((person.social ?? 100) <= 40) {
+      person.socialMode ??= "need";
+      person.path = [];
+      return;
+    }
+    if (!person.assignment && !person.resourceTarget && !person.trip && !person.farmTask && !person.educationTask) {
+      person.path = [];
+      return;
+    }
+  }
   const target = currentTaskTarget(world, person);
   if (!target) { person.path = []; return; }
   if (same(person.position, target)) {
@@ -285,7 +304,7 @@ const resumeTask = (world: World, person: Person, state: SleepState): void => {
 
 const completeSleeping = (world: World, person: Person, state: SleepState): void => {
   // Preserve partial natural decay when outdoor sleep could not replenish the value.
-  if (state.kind === "house" || sleepValue(person) <= OUTDOOR_SLEEP_CAP) person.sleepAccumulator = 0;
+  if (state.kind === "house" || state.kind === "tavern" || sleepValue(person) <= OUTDOOR_SLEEP_CAP) person.sleepAccumulator = 0;
   person.sleepState = undefined;
   person.sleepGraceTicks = 2;
   resumeTask(world, person, state);
@@ -349,6 +368,7 @@ export const interruptSleep = (world: World, person: Person): void => {
 
 const recoveryPerPhase = (person: Person, kind: SleepLocationKind): number => {
   if (kind === "house") return 50;
+  if (kind === "tavern") return 30;
   if (kind === "nature") return 15;
   return 5;
 };
@@ -474,7 +494,7 @@ const continueLocalNeedAnchorReturn = (
 };
 
 const applySleepPhase = (person: Person, state: SleepState): void => {
-  const cap = state.kind === "house" ? SLEEP_MAX : OUTDOOR_SLEEP_CAP;
+  const cap = state.kind === "house" || state.kind === "tavern" ? SLEEP_MAX : OUTDOOR_SLEEP_CAP;
   const value = sleepValue(person);
   if (value > cap) return;
   person.sleep = Math.min(cap, value + state.recoveryPerPhase);
@@ -516,7 +536,7 @@ const ensureSleepRouteOrProgress = (world: World, person: Person, context: Sleep
   person.movement = 0;
   // During outdoor sleep, previously earned indoor recovery decays at
   // the normal resting rate, never by a sudden cap or retained work intensity.
-  if (state.kind !== "house") decaySleep(person, OUTDOOR_SLEEP_CAP, REST_SECONDS_PER_SLEEP_POINT);
+  if (state.kind !== "house" && state.kind !== "tavern") decaySleep(person, OUTDOOR_SLEEP_CAP, REST_SECONDS_PER_SLEEP_POINT);
   state.progress++;
   if (state.completedPhases === 0 && state.progress >= SLEEP_PHASE_TICKS) {
     applySleepPhase(person, state);
@@ -572,6 +592,7 @@ export const SLEEP_RULES = {
   phaseTicks: SLEEP_PHASE_TICKS,
   durationTicks: SLEEP_DURATION_TICKS,
   houseRecovery: 100,
+  tavernRecovery: 60,
   natureRecovery: 30,
   groundRecovery: 10,
 } as const;

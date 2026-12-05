@@ -80,6 +80,7 @@ const goodColors: Record<Good, number> = {
   brick: 0xb55d42,
   stoneBlock: 0xc8c8bd,
   roofTile: 0xc56f4a,
+  mead: 0xc19a50,
   marble: 0xe7e2d8,
 };
 

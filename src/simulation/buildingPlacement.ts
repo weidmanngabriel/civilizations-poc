@@ -79,6 +79,7 @@ const COMPACT_SHAPE: BuildingPlacementShape = {
 
 const SHAPES: Record<PlaceableBuildingKind, BuildingPlacementShape> = {
   warehouse: COMPACT_SHAPE,
+  tavern: COMPACT_SHAPE,
   house: COMPACT_SHAPE,
   farm: COMPACT_SHAPE,
   sawmill: {
