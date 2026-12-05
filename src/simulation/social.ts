@@ -15,6 +15,7 @@ import { requestImmediateWorkDecision } from "./workScheduling";
  */
 export const SOCIAL_RULES = {
   max: 100,
+  conversationCap: 80,
   idleSecondsPerPoint: 20,
   workingSecondsPerPoint: 10,
   conversationTicks: 15 * SIMULATION_HZ,
@@ -102,12 +103,12 @@ export function cancelSocial(world: World, person: Person, avoidable = true): vo
   requestImmediateWorkDecision(world, person);
 }
 
-/** The player can order repeated conversations up to a full social meter. */
+/** The player can order repeated basic conversations up to their recovery ceiling. */
 export function commandSocialize(world: World, personId: number): boolean {
   const person = world.people.find((candidate) => candidate.id === personId);
   if (!person || person.ageStage === "child" || person.familyTask || person.educationTask) return false;
   if (person.socialMode === "manual") return true;
-  if (socialValue(person) >= SOCIAL_RULES.max) return false;
+  if (socialValue(person) >= SOCIAL_RULES.conversationCap) return false;
   person.socialMode = "manual";
   return true;
 }
@@ -233,7 +234,7 @@ const finishConversation = (world: World, first: Person, second: Person, complet
     person.path = [];
     person.active = false;
     if (
-      socialValue(person) >= SOCIAL_RULES.max ||
+      socialValue(person) >= SOCIAL_RULES.conversationCap ||
       (person.socialMode === "need" && socialValue(person) > SOCIAL_RULES.needThreshold)
     ) {
       stopPhase(person);
@@ -278,11 +279,15 @@ const progressConversations = (world: World): void => {
     task.progressTicks++;
     otherTask.progressTicks = task.progressTicks;
     const earned = SOCIAL_RULES.conversationRecovery / SOCIAL_RULES.conversationTicks;
-    first.social = Math.min(SOCIAL_RULES.max, socialValue(first) + earned);
-    second.social = Math.min(SOCIAL_RULES.max, socialValue(second) + earned);
+    for (const person of [first, second]) {
+      // A basic conversation cannot restore high-quality recovery, but
+      // it must not truncate an already higher social value either.
+      if (socialValue(person) < SOCIAL_RULES.conversationCap)
+        person.social = Math.min(SOCIAL_RULES.conversationCap, socialValue(person) + earned);
+    }
     if (task.progressTicks >= SOCIAL_RULES.conversationTicks) {
       // Free residents can carry on talking without an artificial break,
-      // even after both social meters have reached 100.
+      // even after both have reached the basic conversation ceiling.
       if (first.socialMode === "idle" && second.socialMode === "idle") {
         first.socialCompleted = true;
         second.socialCompleted = true;
@@ -291,8 +296,8 @@ const progressConversations = (world: World): void => {
       } else finishConversation(world, first, second, true);
     } else if (
       task.progressTicks >= SOCIAL_RULES.minimumConversationTicks &&
-      ((task.resumeWork && socialValue(first) >= SOCIAL_RULES.max) ||
-       (otherTask.resumeWork && socialValue(second) >= SOCIAL_RULES.max))
+      ((task.resumeWork && socialValue(first) >= SOCIAL_RULES.conversationCap) ||
+       (otherTask.resumeWork && socialValue(second) >= SOCIAL_RULES.conversationCap))
     ) {
       // Work may resume after the minimum half-conversation. This is a
       // natural ending, not a player interruption or a fully completed talk.
@@ -305,14 +310,16 @@ const decaySocial = (person: Person): void => {
   if (person.ageStage === "child") return;
   person.social ??= SOCIAL_RULES.max;
   person.socialAccumulator ??= 0;
-  if (person.socialTask?.startedAtTick === undefined) {
-    const seconds = isWorkingForSocial(person)
+  const talking = person.socialTask?.startedAtTick !== undefined;
+  const decayFloor = talking ? SOCIAL_RULES.conversationCap : 0;
+  if (person.social > decayFloor) {
+    const seconds = !talking && !person.sleepState && !person.hungerState && isWorkingForSocial(person)
       ? SOCIAL_RULES.workingSecondsPerPoint
       : SOCIAL_RULES.idleSecondsPerPoint;
     person.socialAccumulator += 1 / (seconds * CONFIG.simulationHz);
-    while (person.socialAccumulator + 1e-9 >= 1 && person.social > 0) {
+    while (person.socialAccumulator + 1e-9 >= 1 && person.social > decayFloor) {
       person.socialAccumulator = Math.max(0, person.socialAccumulator - 1);
-      person.social = Math.max(0, person.social - 1);
+      person.social = Math.max(decayFloor, person.social - 1);
     }
   }
   if (person.social <= 0) person.socialWorkBlocked = true;
@@ -333,7 +340,7 @@ export function advanceSocial(world: World): void {
 
   for (const person of [...world.people].sort((a, b) => a.id - b.id)) {
     if (person.ageStage === "child" || person.socialTask) continue;
-    if (person.socialMode === "manual" && socialValue(person) >= SOCIAL_RULES.max) {
+    if (person.socialMode === "manual" && socialValue(person) >= SOCIAL_RULES.conversationCap) {
       cancelSocial(world, person, false);
       continue;
     }
