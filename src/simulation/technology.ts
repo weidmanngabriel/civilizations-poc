@@ -18,7 +18,7 @@ export type TechnologyUnlockRule = {
   threshold: number;
 };
 
-export const STARTING_TECHNOLOGIES: TechnologyId[] = ["farm"];
+export const STARTING_TECHNOLOGIES: TechnologyId[] = ["farm", "tavern"];
 
 export const TECHNOLOGY_UNLOCK_RULES: TechnologyUnlockRule[] = [
   { technology: "warehouse", profession: "carrier", threshold: TECHNOLOGY_XP_THRESHOLD },
