@@ -4,7 +4,7 @@ This file is the primary location for verified domain terms, domain rules, invar
 
 ## Sleep recovery invariants
 
-- Adult sleep remains in the range 0–100. A complete sleep consists of two 15-second phases (30 seconds total). Indoor house sleep restores up to 100; nature and ground sleep restore only up to 80. While actually sleeping outdoors, a preexisting value above 80 decays at the normal resting rate (one point per 16 simulated seconds) until 80, without immediate truncation. The fractional decay accumulator survives outdoor sleep completion while above 80.
+- Adult sleep remains in the range 0–100. A complete sleep consists of two 15-second phases (30 seconds total). Indoor house and tavern sleep restore up to 100; nature and ground sleep restore only up to 80. While actually sleeping outdoors, a preexisting value above 80 decays at the normal resting rate (one point per 16 simulated seconds) until 80, without immediate truncation. The fractional decay accumulator survives outdoor sleep completion while above 80.
 
 ## Social need invariants
 
@@ -15,7 +15,7 @@ This file is the primary location for verified domain terms, domain rules, invar
 - At social need 0 normal work is refused. The refusal remains active until need reaches at least 40; critical hunger and sleep can interrupt social activity.
 - A participant who is avoidably removed during the first unfinished conversation of a continuous social phase loses 5 points; points already received are not rolled back. Once that participant completes one conversation in the same phase, later conversation interruptions in that phase have no penalty. Involuntary loss of a partner and critical hunger/sleep are exempt. The other participant is never penalized for somebody else's removal.
 - The complete paired task and per-person phase progress are authoritative save state; a player command can end the activity immediately.
-- Taverns, gardens, festivals, their delayed effects and religion are not part of the current implemented rules.
+- A completed tavern supports six reserved visitors, including at most two bed reservations, counted once per resident across food, social and sleep tasks. House sleep has preference; tavern sleep restores 30 points per 15-second phase, capped at 100. Tavern conversations have double normal recovery with the same ceiling of 80. The abstract test resource is reserved at a social value of 80 or less, consumed once after ten simulated seconds, and grants 24 points capped at 100. An interruption releases the reservation. While above 80, normal resting social decay applies. Gardens, festivals, their delayed effects and religion are not part of the current implemented rules.
 
 ## Strukturkategorien
 
