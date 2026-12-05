@@ -8,6 +8,7 @@ export const GOOD_ICONS: Record<Good, string> = {
   flour: "🥣",
   water: "💧",
   bread: "🍞",
+  mead: "🏺",
   fish: "🐟",
   meat: "🍖",
   leather: "🟫",
