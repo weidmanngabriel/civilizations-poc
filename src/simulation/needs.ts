@@ -219,7 +219,8 @@ const currentTaskTarget = (world: World, person: Person): Hex | undefined => {
 const resumeTask = (world: World, person: Person, hungerState: HungerState): void => {
   person.active = false;
   person.movement = 0;
-  if (person.socialTask?.venueId && person.socialTask.venueId === hungerState.foodSource) {
+  if ((person.socialTask?.venueId && person.socialTask.venueId === hungerState.foodSource) ||
+      (person.sleepState?.kind === "tavern" && same(person.position, person.sleepState.target))) {
     person.path = [];
     return;
   }
