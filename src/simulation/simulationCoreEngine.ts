@@ -1,3 +1,4 @@
+import { visitorCount, bedCount, SERVICE_RULES } from "./serviceVenues";
 import type {
   BuildableBuildingKind,
   Building,
@@ -1811,7 +1812,7 @@ export function status(w: World, b: Building): string {
       return `${siteBuilders.length} Bauarbeiter auf dem Weg`;
     return `${siteBuilders.length} Bauarbeiter · baubereit`;
   }
-  if (b.kind === "tavern") return "Gemeinschaftshaus · Essen, Schlafen, Gesellschaft";
+  if (b.kind === "tavern") return `Besucher ${visitorCount(w, b)}/${SERVICE_RULES.visitors} · Schlafplätze ${bedCount(w, b)}/${SERVICE_RULES.beds}`;
   if (b.kind === "well") return "Unerschöpfliche Wasserquelle";
   if (b.kind === "livestockBreeder") {
     const cows = ownedLivestockCount(w, "cow");
