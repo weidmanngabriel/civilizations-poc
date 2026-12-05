@@ -1,3 +1,4 @@
+import { canVisit, isServiceVenue } from "./serviceVenues";
 import type {
   Building,
   BuildingId,
