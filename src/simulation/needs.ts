@@ -67,6 +67,7 @@ const isCompletedBakery = (building: Building): boolean =>
   building.kind === "bakery" && !building.retired && (!building.construction || building.construction.complete);
 
 const buildingFoodStock = (building: Building, good: StoredFoodGood): number => {
+  if (isServiceVenue(building)) return building.inputInventory?.[good] ?? 0;
   if (isStorage(building)) return building.inventory?.[good] ?? 0;
   if (good === "bread" && isCompletedBakery(building)) return building.output;
   return 0;
@@ -139,6 +140,7 @@ const foodCandidate = (
 ): FoodCandidate | undefined => {
   const sources: FoodSource[] = [];
   for (const source of world.buildings) {
+    if (source.kind === "tavern" && !canVisit(world, source, [person])) continue;
     for (const good of ["bread", "fish", "meat"] as const) {
       if (buildingFoodStock(source, good) - reservedBuildingFood(world, source.id, good, person.id) < 1) continue;
       sources.push({
@@ -216,6 +218,10 @@ const currentTaskTarget = (world: World, person: Person): Hex | undefined => {
 const resumeTask = (world: World, person: Person, hungerState: HungerState): void => {
   person.active = false;
   person.movement = 0;
+  if (person.socialTask?.venueId && person.socialTask.venueId === hungerState.foodSource) {
+    person.path = [];
+    return;
+  }
   if (person.familyTask) {
     person.path = [];
     return;
@@ -302,7 +308,10 @@ const consumeBuildingFood = (
   source: Building,
   good: StoredFoodGood,
 ): void => {
-  if (isStorage(source)) {
+  if (isServiceVenue(source)) {
+    source.inputInventory ??= {};
+    source.inputInventory[good] = (source.inputInventory[good] ?? 0) - 1;
+  } else if (isStorage(source)) {
     source.inventory ??= {};
     source.inventory[good] = (source.inventory[good] ?? 0) - 1;
   } else if (good === "bread") source.output -= 1;
