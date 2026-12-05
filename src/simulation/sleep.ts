@@ -278,6 +278,20 @@ const resumeTask = (world: World, person: Person, state: SleepState): void => {
     person.path = [];
     return;
   }
+  if (state.kind === "tavern" && !person.manualMoveTarget) {
+    // At a shared venue, let the next unmet need take over before
+    // issuing another journey back to work.
+    if ((person.hunger ?? 100) <= 40) { person.path = []; return; }
+    if ((person.social ?? 100) <= 40) {
+      person.socialMode ??= "need";
+      person.path = [];
+      return;
+    }
+    if (!person.assignment && !person.resourceTarget && !person.trip && !person.farmTask && !person.educationTask) {
+      person.path = [];
+      return;
+    }
+  }
   const target = currentTaskTarget(world, person);
   if (!target) { person.path = []; return; }
   if (same(person.position, target)) {
