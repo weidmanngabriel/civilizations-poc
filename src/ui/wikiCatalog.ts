@@ -20,7 +20,7 @@ export const WIKI_GOODS = (Object.keys(GOODS) as Good[])
 const WIKI_BUILDING_KINDS: WikiBuildingKind[] = [
   "hq", "house", "farm", "sawmill", "carpenter", "mill", "bakery", "well",
   "pottery", "pottery2", "stonemason", "stonemason2", "tailor",
-  "livestockBreeder", "school", "warehouse", "palisade",
+  "livestockBreeder", "school", "warehouse", "tavern", "palisade",
 ];
 
 export const WIKI_BUILDINGS: WikiBuildingKind[] = [...WIKI_BUILDING_KINDS]
@@ -56,7 +56,7 @@ const PROFESSION_ICONS: Record<Profession, string> = {
 
 const BUILDABLE = new Set<BuildableBuildingKind>([
   "farm", "sawmill", "carpenter", "mill", "bakery", "well", "pottery",
-  "pottery2", "stonemason", "stonemason2", "tailor", "livestockBreeder", "school", "warehouse",
+  "pottery2", "stonemason", "stonemason2", "tailor", "livestockBreeder", "school", "warehouse", "tavern",
 ]);
 
 const isBuildable = (kind: WikiBuildingKind): kind is BuildableBuildingKind =>
@@ -88,6 +88,7 @@ const amountLinks = (amounts: GoodAmounts | undefined): string => {
 };
 
 const recipeInputs = (kind: BuildableBuildingKind): GoodAmounts => {
+  if (kind === "tavern") return { bread: 1, fish: 1, meat: 1, mead: 1 };
   const recipe = buildingKindDefinition(kind).recipe;
   if (!recipe) return {};
   if (recipe.inputs) return recipe.inputs;
@@ -133,6 +134,7 @@ const BUILDING_INTRO: Record<WikiBuildingKind, string> = {
   stonemason2: "Produziert Steinquader oder Marmor.",
   tailor: "Verarbeitet Leder zu Schuhen.",
   livestockBreeder: "Hält und züchtet eingefangene Kühe und Schafe.",
+  tavern: "Gemeinschaftlicher Ort für Gesellschaft, Essen und Schlaf.",
   school: "Ermöglicht Bewohnern, Berufe von anderen Bewohnern zu erlernen.",
   warehouse: "Lagert Waren lokal und organisiert Träger und Händler.",
   palisade: "Blockiert nach Fertigstellung die Bewegung über ihre Kachel.",
