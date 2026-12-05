@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { CONFIG, createDefaultGameWorld, createWorld } from "../src/simulation/scenario";
-import { advanceSleepTick, SLEEP_RULES } from "../src/simulation/sleep";
+import { advanceSleepTick, commandSleep, SLEEP_RULES } from "../src/simulation/sleep";
 import { tick } from "../src/simulation/simulation";
 import type { Building, World } from "../src/simulation/model";
 import { assignPersonHome } from "../src/simulation/housing";
@@ -421,4 +421,46 @@ test("assigned worker reaches a blocking tree and starts sleeping instead of ret
   assert.ok(person.path.length > 0);
 
   waitForSleepProgress(world);
+});
+
+
+test("nature sleep can recover up to 80 but not above it", () => {
+  const world = createWorld(1);
+  const person = world.people[0]!;
+  const natureTile = world.tiles.find((tile) => tile.terrain === "grass" && tile.q !== person.position.q)!;
+  person.position = { q: natureTile.q, r: natureTile.r };
+  natureTile.bush = true;
+  natureTile.bushAvailable = true;
+  person.sleep = 75;
+  assert.equal(commandSleep(world, person.id), true);
+  assert.equal(person.sleepState?.kind, "nature");
+  sleepForFullDuration(world);
+  assert.equal(person.sleep, 80);
+});
+
+test("ground sleep can recover up to 80 but not above it", () => {
+  const world = createWorld(1);
+  const person = world.people[0]!;
+  removeNatureSleepTargets(world);
+  person.sleep = 78;
+  assert.equal(commandSleep(world, person.id), true);
+  assert.equal(person.sleepState?.kind, "ground");
+  sleepForFullDuration(world);
+  assert.equal(person.sleep, 80);
+});
+
+test("outdoor sleep above 80 retains normal resting decay across sleep phases", () => {
+  const world = createWorld(1);
+  const person = world.people[0]!;
+  removeNatureSleepTargets(world);
+  person.sleep = 90;
+  person.sleepAccumulator = 0;
+  assert.equal(commandSleep(world, person.id), true);
+  sleepForFullDuration(world);
+  assert.equal(person.sleep, 90, "ten seconds of sleep must not discard indoor recovery");
+  assert.ok((person.sleepAccumulator ?? 0) > 0.6);
+  assert.equal(commandSleep(world, person.id), true);
+  sleepForFullDuration(world);
+  assert.equal(person.sleep, 89, "one point decays over sixteen resting seconds");
+  assert.equal(person.sleepState, undefined);
 });
